@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미니 게임 3종</title>
+<meta name="claude:search" content="세 가지 미니 게임 중 하나를 골라 바로 플레이하는 아케이드 페이지. 떨어지는 별을 바구니로 받는 게임, 카드 짝 맞추기 기억력 게임, 튀어나오는 버섯을 두드리는 반응 속도 게임이 들어 있다. 밤하늘 남색 배경에 노란 별과 둥근 한글 글씨체의 오락실 느낌. 캐주얼 미니게임 모음.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14103a;--panel:#231c5e;--panel2:#2f2682;--ink:#fff7e8;--sub:#bdb6ea;--acc:#ffcf3f;--pink:#ff6b9a;--mint:#5ee6c4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(circle at 12% 8%,#ffffff22 0 1px,transparent 2px),radial-gradient(circle at 78% 18%,#ffffff33 0 1px,transparent 2px),radial-gradient(circle at 40% 30%,#ffffff22 0 1px,transparent 2px),radial-gradient(circle at 90% 60%,#ffffff22 0 1px,transparent 2px);background-size:220px 220px,310px 310px,170px 170px,260px 260px}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,h3,.btn,.pick b,.stat b{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:8px 0 6px;color:var(--acc)}
+header p{margin:0 0 18px;color:var(--sub)}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.pick{background:var(--panel);color:var(--ink);border:3px solid transparent;border-radius:20px;padding:14px 8px;display:grid;justify-items:center;gap:6px;cursor:pointer;font:inherit;min-height:44px;transition:transform .15s,border-color .15s}
+.pick:hover{transform:translateY(-2px)}
+.pick[aria-pressed=true]{border-color:var(--acc);background:var(--panel2)}
+.pick svg{width:clamp(44px,10vw,64px);height:auto}
+.pick b{font-size:clamp(17px,3vw,22px)}
+.pick span{font-size:13px;color:var(--sub)}
+:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+.game{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.game{grid-template-columns:minmax(0,1fr) 300px;align-items:start}}
+.hud{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:12px}
+.stat{background:var(--panel);border-radius:14px;padding:6px 16px;text-align:center;min-width:90px}
+.stat small{display:block;font-size:13px;color:var(--sub)}
+.stat b{font-size:26px;line-height:1.2}
+.board{position:relative;max-width:440px;margin:0 auto}
+canvas{display:block;width:100%;height:auto;aspect-ratio:400/520;border-radius:22px;touch-action:none;cursor:none}
+.over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:#14103acc;border-radius:22px;padding:20px}
+.over[hidden]{display:none}
+.over h2{margin:0;font-size:clamp(28px,6vw,40px);line-height:1.1;color:var(--acc)}
+.over p{margin:0;color:var(--ink)}
+.btn{background:var(--acc);color:#2a1d00;border:0;border-radius:999px;font-size:21px;min-height:50px;padding:0 28px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--acc);border:2px solid var(--acc);font-size:18px;min-height:44px}
+aside{background:var(--panel);border-radius:20px;padding:18px 20px}
+aside h3{margin:0 0 8px;font-size:24px;color:var(--mint)}
+aside ul{margin:0;padding-left:20px}
+aside li{margin:4px 0}
+aside .btn{margin-top:14px;width:100%}
+/* memory */
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:440px;margin:0 auto}
+.card{aspect-ratio:1;border:0;border-radius:16px;cursor:pointer;padding:16%;background:var(--panel2) radial-gradient(circle,#ffcf3f55 0 3px,transparent 4px) 0 0/18px 18px;transition:transform .2s,background-color .2s}
+.card svg{width:100%;height:100%;display:block;visibility:hidden}
+.card.open{background:var(--ink);transform:rotateY(0) scale(1.02)}
+.card.open svg{visibility:visible}
+.card.done{background:#e9fff8;box-shadow:inset 0 0 0 4px var(--mint);cursor:default}
+/* whack */
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:440px;margin:0 auto;padding:16px;border-radius:24px;background:#1e5a52 radial-gradient(circle,#ffffff14 0 2px,transparent 3px) 0 0/22px 22px}
+.hole{position:relative;aspect-ratio:1;border:0;border-radius:18px;background:#2c7a6c;overflow:hidden;cursor:pointer;padding:0}
+.hole::before{content:"";position:absolute;left:10%;right:10%;bottom:8%;height:26%;border-radius:50%;background:#0d0b26}
+.hole svg{position:absolute;left:15%;width:70%;bottom:14%;transform:translateY(130%);transition:transform .12s ease-out}
+.hole.up svg{transform:translateY(0)}
+.hole.hit svg{transform:translateY(10%) scale(.9,.8);filter:brightness(1.6)}
+.cap{fill:#ff4f5e}.dot{fill:#fff}
+.hole.bad .cap{fill:#8b4dff}.hole.bad .dot{fill:#9cff6b}
+.note{font-size:13px;color:var(--sub);text-align:center;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>오늘의 미니 게임</h1>
+ <p>하나를 골라 바로 시작하세요. 최고 기록은 이 브라우저에 저장됩니다.</p>
+</header>
+
+<nav class="picks" aria-label="게임 선택">
+ <button class="pick" data-g="catch" aria-pressed="false">
+  <svg viewBox="0 0 64 64"><path d="M32 6l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 23l16-2z" fill="#ffcf3f"/><path d="M14 48h36l-5 12H19z" fill="#ff6b9a"/></svg>
+  <b>별 받기</b><span>떨어지는 별 모으기</span>
+ </button>
+ <button class="pick" data-g="memory" aria-pressed="false">
+  <svg viewBox="0 0 64 64"><rect x="6" y="10" width="26" height="36" rx="5" fill="#5ee6c4" transform="rotate(-10 19 28)"/><rect x="30" y="16" width="26" height="36" rx="5" fill="#fff7e8" transform="rotate(8 43 34)"/><circle cx="43" cy="34" r="7" fill="#ff6b9a"/></svg>
+  <b>짝 맞추기</b><span>같은 그림 찾기</span>
+ </button>
+ <button class="pick" data-g="whack" aria-pressed="false">
+  <svg viewBox="0 0 60 60"><path d="M22 34h16v18a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z" fill="#fff1d6"/><path d="M6 34a24 22 0 0 1 48 0z" fill="#ff4f5e"/><circle cx="20" cy="22" r="4" fill="#fff"/><circle cx="36" cy="16" r="3" fill="#fff"/><circle cx="42" cy="27" r="3.5" fill="#fff"/></svg>
+  <b>버섯 톡톡</b><span>30초 순발력 게임</span>
+ </button>
+</nav>
+
+<main>
+ <!-- 별 받기 -->
+ <section class="game" id="g-catch" hidden>
+  <div>
+   <div class="hud">
+    <div class="stat"><small>점수</small><b id="c-score">0</b></div>
+    <div class="stat"><small>목숨</small><b id="c-lives">♥♥♥</b></div>
+    <div class="stat"><small>최고</small><b id="c-best">0</b></div>
+   </div>
+   <div class="board">
+    <canvas id="cv" width="400" height="520" aria-label="별 받기 게임 화면"></canvas>
+    <div class="over" id="c-over">
+     <h2 id="c-over-h">별 받기</h2>
+     <p id="c-over-t">바구니를 움직여 별을 받으세요!</p>
+     <button class="btn" id="c-start">시작하기</button>
+    </div>
+   </div>
+  </div>
+  <aside>
+   <h3>하는 법</h3>
+   <ul>
+    <li>마우스·손가락을 좌우로 움직이거나 ← → 키를 누르세요.</li>
+    <li>노란 별 +1점, 큰 황금별 +5점.</li>
+    <li>회색 운석을 받으면 목숨이 하나 줄어요.</li>
+    <li>시간이 갈수록 빨라집니다. 목숨 3개가 다 없어지면 끝!</li>
+   </ul>
+  </aside>
+ </section>
+
+ <!-- 짝 맞추기 -->
+ <section class="game" id="g-memory" hidden>
+  <div>
+   <div class="hud">
+    <div class="stat"><small>시도</small><b id="m-moves">0</b></div>
+    <div class="stat"><small>시간</small><b id="m-time">0초</b></div>
+    <div class="stat"><small>최소 시도</small><b id="m-best">-</b></div>
+   </div>
+   <div class="board">
+    <div class="mgrid" id="m-grid"></div>
+    <div class="over" id="m-over" hidden>
+     <h2>모두 찾았어요!</h2>
+     <p id="m-over-t"></p>
+     <button class="btn" id="m-again">한 판 더</button>
+    </div>
+   </div>
+  </div>
+  <aside>
+   <h3>하는 법</h3>
+   <ul>
+    <li>카드를 두 장씩 뒤집어 같은 그림을 찾으세요.</li>
+    <li>다르면 잠시 후 다시 덮입니다.</li>
+    <li>8쌍을 모두 찾으면 끝. 적은 시도로 깰수록 좋아요.</li>
+   </ul>
+   <button class="btn ghost" id="m-reset">카드 새로 섞기</button>
+  </aside>
+ </section>
+
+ <!-- 버섯 톡톡 -->
+ <section class="game" id="g-whack" hidden>
+  <div>
+   <div class="hud">
+    <div class="stat"><small>점수</small><b id="w-score">0</b></div>
+    <div class="stat"><small>남은 시간</small><b id="w-time">30</b></div>
+    <div class="stat"><small>최고</small><b id="w-best">0</b></div>
+   </div>
+   <div class="board">
+    <div class="wgrid" id="w-grid"></div>
+    <div class="over" id="w-over">
+     <h2 id="w-over-h">버섯 톡톡</h2>
+     <p id="w-over-t">빨간 버섯은 톡! 보라 독버섯은 피하세요.</p>
+     <button class="btn" id="w-start">시작하기</button>
+    </div>
+   </div>
+  </div>
+  <aside>
+   <h3>하는 법</h3>
+   <ul>
+    <li>구멍에서 튀어나온 빨간 버섯을 누르면 +1점.</li>
+    <li>보라색 독버섯을 누르면 −2점.</li>
+    <li>제한 시간은 30초, 뒤로 갈수록 빨라져요.</li>
+   </ul>
+  </aside>
+ </section>
+</main>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const store = {
+  get(k){ try { return +localStorage.getItem(k) || 0 } catch(e){ return 0 } },
+  set(k,v){ try { localStorage.setItem(k, v) } catch(e){} }
+};
+const rnd = (a,b) => a + Math.random()*(b-a);
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a };
+
+/* ---------- 별 받기 ---------- */
+const Cat = (() => {
+  const cv = $('#cv'), ctx = cv.getContext('2d'), W = 400, H = 520, BY = H - 58, BW = 84;
+  const sc = $('#c-score'), lv = $('#c-lives'), bs = $('#c-best'), ov = $('#c-over');
+  const bg = Array.from({length:60}, () => ({x:Math.random()*W, y:Math.random()*H*0.75, r:Math.random()*1.4+0.3}));
+  let st, raf = 0, last = 0, running = false;
+  bs.textContent = store.get('mg-catch');
+
+  function init(){ st = {x:W/2, tx:W/2, score:0, lives:3, items:[], pops:[], t:0, spawn:0, left:false, right:false, hurt:0} }
+  function hud(){ sc.textContent = st.score; lv.textContent = '♥'.repeat(st.lives) || '-' }
+
+  function star(x,y,r,col,rot){
+    ctx.beginPath();
+    for(let i=0;i<10;i++){ const a=-Math.PI/2+rot+i*Math.PI/5, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(a)*rr, y+Math.sin(a)*rr) }
+    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  }
+
+  function draw(){
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#0f0b33'); g.addColorStop(1,'#3a2a8a');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#ffffff';
+    for(const s of bg){ ctx.globalAlpha = 0.4 + 0.4*Math.sin((st.t*2 + s.x)); ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7); ctx.fill() }
+    ctx.globalAlpha = 1;
+    // moon
+    ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(330,70,26,0,7); ctx.fill();
+    ctx.fillStyle = '#0f0b33'; ctx.beginPath(); ctx.arc(342,62,24,0,7); ctx.fill();
+    // hills
+    ctx.fillStyle = '#1b1452'; ctx.beginPath(); ctx.moveTo(0,H);
+    for(let x=0;x<=W;x+=20) ctx.lineTo(x, H-34-Math.sin(x/60)*12); ctx.lineTo(W,H); ctx.fill();
+    // items
+    for(const it of st.items){
+      if(it.k==='rock'){
+        ctx.fillStyle = '#8a8aa3'; ctx.beginPath(); ctx.arc(it.x,it.y,it.r,0,7); ctx.fill();
+        ctx.fillStyle = '#5f5f78'; ctx.beginPath(); ctx.arc(it.x-5,it.y-4,it.r*0.3,0,7); ctx.arc(it.x+6,it.y+5,it.r*0.22,0,7); ctx.fill();
+        ctx.fillStyle = '#ff7a3a55'; ctx.beginPath(); ctx.ellipse(it.x,it.y-it.r-8,it.r*0.6,12,0,0,7); ctx.fill();
+      } else if(it.k==='gold'){
+        ctx.fillStyle = '#ffb02e44'; ctx.beginPath(); ctx.arc(it.x,it.y,it.r*1.7,0,7); ctx.fill();
+        star(it.x,it.y,it.r,'#ffb02e',it.rot);
+      } else star(it.x,it.y,it.r,'#ffe066',it.rot);
+    }
+    // basket character
+    const x = st.x, y = BY, flash = st.hurt>0 && Math.floor(st.hurt*12)%2;
+    ctx.fillStyle = flash ? '#ffffff' : '#ff6b9a';
+    ctx.beginPath(); ctx.moveTo(x-BW/2,y); ctx.lineTo(x+BW/2,y); ctx.lineTo(x+BW/2-10,y+36); ctx.lineTo(x-BW/2+10,y+36); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#d94a7a'; ctx.fillRect(x-BW/2, y, BW, 7);
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x-12,y+18,6,0,7); ctx.arc(x+12,y+18,6,0,7); ctx.fill();
+    ctx.fillStyle = '#241a4a'; ctx.beginPath(); ctx.arc(x-11,y+19,3,0,7); ctx.arc(x+13,y+19,3,0,7); ctx.fill();
+    ctx.strokeStyle = '#241a4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x,y+25,5,0.2,Math.PI-0.2); ctx.stroke();
+    // pops
+    ctx.font = '22px Jua, sans-serif'; ctx.textAlign = 'center';
+    for(const p of st.pops){ ctx.globalAlpha = Math.max(0,p.life); ctx.fillStyle = p.c; ctx.fillText(p.txt,p.x,p.y) }
+    ctx.globalAlpha = 1;
+  }
+
+  function update(dt){
+    st.t += dt;
+    if(st.left) st.tx -= 420*dt;
+    if(st.right) st.tx += 420*dt;
+    st.tx = Math.max(BW/2, Math.min(W-BW/2, st.tx));
+    st.x += (st.tx - st.x) * Math.min(1, dt*14);
+    if(st.hurt>0) st.hurt -= dt;
+    st.spawn -= dt;
+    if(st.spawn <= 0){
+      st.spawn = Math.max(0.32, 0.9 - st.t*0.012);
+      const r = Math.random(), k = r < 0.27 ? 'rock' : r < 0.37 ? 'gold' : 'star';
+      st.items.push({k, x:rnd(20,W-20), y:-20, r:k==='gold'?18:k==='rock'?15:13, vy:Math.min(430, 130+st.t*5)+rnd(-20,40), rot:0, vr:rnd(-3,3)});
+    }
+    for(const it of st.items){
+      it.y += it.vy*dt; it.rot += it.vr*dt;
+      if(!it.gone && it.y+it.r >= BY && it.y-it.r < BY+20 && Math.abs(it.x-st.x) < BW/2+it.r*0.4){
+        it.gone = true;
+        if(it.k==='rock'){ st.lives--; st.hurt = 0.6; st.pops.push({x:it.x,y:BY-10,txt:'아야!',c:'#ff8a8a',life:1}) }
+        else { const p = it.k==='gold'?5:1; st.score += p; st.pops.push({x:it.x,y:BY-10,txt:'+'+p,c:it.k==='gold'?'#ffb02e':'#ffe066',life:1}) }
+        hud();
+      }
+    }
+    st.items = st.items.filter(it => !it.gone && it.y < H+30);
+    for(const p of st.pops){ p.y -= 40*dt; p.life -= dt*1.4 }
+    st.pops = st.pops.filter(p => p.life > 0);
+    if(st.lives <= 0) over();
+  }
+
+  function loop(ts){
+    if(!running) return;
+    const dt = Math.min(0.05, (ts-last)/1000); last = ts;
+    update(dt); draw();
+    if(running) raf = requestAnimationFrame(loop);
+  }
+  function start(){
+    init(); hud(); ov.hidden = true; running = true;
+    last = performance.now(); raf = requestAnimationFrame(loop);
+  }
+  function over(){
+    running = false; cancelAnimationFrame(raf); draw();
+    const best = store.get('mg-catch'), nb = st.score > best;
+    if(nb){ store.set('mg-catch', st.score); bs.textContent = st.score }
+    $('#c-over-h').textContent = nb ? '새 기록!' : '게임 끝';
+    $('#c-over-t').textContent = `점수 ${st.score}점` + (nb ? '' : ` · 최고 ${best}점`);
+    $('#c-start').textContent = '다시 하기';
+    ov.hidden = false;
+  }
+  function stop(){ running = false; cancelAnimationFrame(raf) }
+  function idle(){
+    stop(); init(); hud(); draw();
+    $('#c-over-h').textContent = '별 받기'; $('#c-over-t').textContent = '바구니를 움직여 별을 받으세요!';
+    $('#c-start').textContent = '시작하기'; ov.hidden = false;
+  }
+  function aim(e){
+    if(!running) return;
+    const r = cv.getBoundingClientRect();
+    st.tx = (e.clientX - r.left) * W / r.width;
+  }
+  cv.addEventListener('pointermove', aim);
+  cv.addEventListener('pointerdown', aim);
+  $('#c-start').addEventListener('click', start);
+  addEventListener('keydown', e => {
+    if(!running) return;
+    if(e.key==='ArrowLeft'){ st.left = true; e.preventDefault() }
+    if(e.key==='ArrowRight'){ st.right = true; e.preventDefault() }
+  });
+  addEventListener('keyup', e => {
+    if(!st) return;
+    if(e.key==='ArrowLeft') st.left = false;
+    if(e.key==='ArrowRight') st.right = false;
+  });
+  init();
+  return {idle, stop};
+})();
+
+/* ---------- 짝 맞추기 ---------- */
+const Mem = (() => {
+  const SH = [
+    ['동그라미','<circle cx="20" cy="20" r="14" fill="#ff6b9a"/>'],
+    ['네모','<rect x="7" y="7" width="26" height="26" rx="5" fill="#2bbf9b"/>'],
+    ['세모','<path d="M20 5 36 34H4z" fill="#f2b705"/>'],
+    ['마름모','<path d="M20 3 36 20 20 37 4 20z" fill="#4a8cff"/>'],
+    ['하트','<path d="M20 35 5 20a8.5 8.5 0 0 1 15-11 8.5 8.5 0 0 1 15 11z" fill="#ff4f5e"/>'],
+    ['달','<path d="M25 4a16 16 0 1 0 11 24A13 13 0 0 1 25 4z" fill="#9b6bff"/>'],
+    ['별','<path d="M20 3l5 10.5 11.5 1.5-8.5 8 2.2 11.5L20 29 9.8 34.5 12 23l-8.5-8L15 13.5z" fill="#ff8c1a"/>'],
+    ['십자','<path d="M15 4h10v11h11v10H25v11H15V25H4V15h11z" fill="#4fbf3a"/>']
+  ];
+  const g = $('#m-grid'), mv = $('#m-moves'), tm = $('#m-time'), bs = $('#m-best'), ov = $('#m-over');
+  let first, lock, moves, found, t0, tick = 0;
+  const secs = () => t0 ? Math.floor((Date.now()-t0)/1000) : 0;
+  function showBest(){ const b = store.get('mg-mem'); bs.textContent = b || '-' }
+  function stop(){ clearInterval(tick); tick = 0 }
+  function reset(){
+    stop(); first = null; lock = false; moves = 0; found = 0; t0 = 0;
+    mv.textContent = 0; tm.textContent = '0초'; ov.hidden = true; showBest();
+    const deck = shuffle([0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7]);
+    g.innerHTML = deck.map((k,i) => `<button class="card" data-k="${k}" aria-label="뒤집힌 카드 ${i+1}"><svg viewBox="0 0 40 40">${SH[k][1]}</svg></button>`).join('');
+  }
+  function open(b){ b.classList.add('open'); b.setAttribute('aria-label', SH[b.dataset.k][0]) }
+  function close(b){ b.classList.remove('open'); b.setAttribute('aria-label', '뒤집힌 카드') }
+  function win(){
+    stop();
+    const s = secs(), best = store.get('mg-mem'), nb = !best || moves < best;
+    if(nb){ store.set('mg-mem', moves); showBest() }
+    $('#m-over-t').textContent = `${moves}번 시도, ${s}초 걸렸어요.` + (nb ? ' 새 기록!' : ` (최소 ${best}번)`);
+    setTimeout(() => { ov.hidden = false }, 400);
+  }
+  g.addEventListener('click', e => {
+    const b = e.target.closest('.card');
+    if(!b || lock || b.classList.contains('open')) return;
+    if(!t0){ t0 = Date.now(); tick = setInterval(() => { tm.textContent = secs() + '초' }, 250) }
+    open(b);
+    if(!first){ first = b; return }
+    moves++; mv.textContent = moves;
+    if(first.dataset.k === b.dataset.k){
+      first.classList.add('done'); b.classList.add('done'); first = null;
+      if(++found === 8) win();
+    } else {
+      lock = true; const a = first; first = null;
+      setTimeout(() => { close(a); close(b); lock = false }, 750);
+    }
+  });
+  $('#m-again').addEventListener('click', reset);
+  $('#m-reset').addEventListener('click', reset);
+  return {reset, stop};
+})();
+
+/* ---------- 버섯 톡톡 ---------- */
+const Wh = (() => {
+  const SV = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M22 34h16v18a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z" fill="#fff1d6"/><circle cx="26" cy="43" r="2" fill="#3a2a1a"/><circle cx="34" cy="43" r="2" fill="#3a2a1a"/><path d="M27 48q3 2.5 6 0" stroke="#3a2a1a" stroke-width="1.6" fill="none"/><path class="cap" d="M5 35a25 23 0 0 1 50 0z"/><circle class="dot" cx="19" cy="23" r="4.2"/><circle class="dot" cx="35" cy="16" r="3.2"/><circle class="dot" cx="43" cy="28" r="3.6"/></svg>';
+  const g = $('#w-grid'), sc = $('#w-score'), tm = $('#w-time'), bs = $('#w-best'), ov = $('#w-over');
+  const LEN = 30;
+  g.innerHTML = Array.from({length:9}, (_,i) => `<button class="hole" aria-label="구멍 ${i+1}">${SV}</button>`).join('');
+  const holes = [...g.children];
+  let score = 0, t0 = 0, running = false, timers = [];
+  bs.textContent = store.get('mg-whack');
+  const later = (f,ms) => timers.push(setTimeout(f,ms));
+  const el = () => (Date.now()-t0)/1000;
+
+  function pop(){
+    if(!running) return;
+    const free = holes.filter(h => !h.classList.contains('up'));
+    if(free.length){
+      const h = free[Math.floor(Math.random()*free.length)];
+      h.classList.remove('hit');
+      h.classList.toggle('bad', Math.random() < 0.2);
+      h.classList.add('up');
+      later(() => h.classList.remove('up'), Math.max(480, 1050 - el()*18));
+    }
+    later(pop, Math.max(260, 780 - el()*16) * rnd(0.7,1.3));
+  }
+  function tickT(){
+    if(!running) return;
+    const left = Math.max(0, LEN - el());
+    tm.textContent = Math.ceil(left);
+    if(left <= 0) over(); else later(tickT, 100);
+  }
+  function start(){
+    stop(); score = 0; sc.textContent = 0; tm.textContent = LEN;
+    holes.forEach(h => h.className = 'hole');
+    ov.hidden = true; running = true; t0 = Date.now();
+    later(pop, 400); tickT();
+  }
+  function over(){
+    stop();
+    holes.forEach(h => h.className = 'hole');
+    const best = store.get('mg-whack'), nb = score > best;
+    if(nb){ store.set('mg-whack', score); bs.textContent = score }
+    $('#w-over-h').textContent = nb ? '새 기록!' : '시간 끝';
+    $('#w-over-t').textContent = `점수 ${score}점` + (nb ? '' : ` · 최고 ${best}점`);
+    $('#w-start').textContent = '다시 하기';
+    ov.hidden = false;
+  }
+  function stop(){ running = false; timers.forEach(clearTimeout); timers = [] }
+  function idle(){
+    stop(); holes.forEach(h => h.className = 'hole');
+    score = 0; sc.textContent = 0; tm.textContent = LEN;
+    $('#w-over-h').textContent = '버섯 톡톡'; $('#w-over-t').textContent = '빨간 버섯은 톡! 보라 독버섯은 피하세요.';
+    $('#w-start').textContent = '시작하기'; ov.hidden = false;
+  }
+  g.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.hole');
+    if(!h || !running || !h.classList.contains('up') || h.classList.contains('hit')) return;
+    e.preventDefault();
+    score = Math.max(0, score + (h.classList.contains('bad') ? -2 : 1));
+    sc.textContent = score;
+    h.classList.add('hit');
+    later(() => h.classList.remove('up','hit'), 160);
+  });
+  g.addEventListener('keydown', e => {
+    if(e.key==='Enter' || e.key===' '){ e.preventDefault(); e.target.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})) }
+  });
+  $('#w-start').addEventListener('click', start);
+  return {idle, stop};
+})();
+
+/* ---------- 게임 선택 ---------- */
+const IDS = ['catch','memory','whack'];
+function show(id){
+  if(!IDS.includes(id)) id = 'catch';
+  Cat.stop(); Mem.stop(); Wh.stop();
+  document.querySelectorAll('.pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === id));
+  document.querySelectorAll('.game').forEach(s => s.hidden = s.id !== 'g-' + id);
+  if(id === 'catch') Cat.idle(); else if(id === 'memory') Mem.reset(); else Wh.idle();
+}
+document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => {
+  if(location.hash.slice(1) === b.dataset.g) show(b.dataset.g); else location.hash = b.dataset.g;
+}));
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
